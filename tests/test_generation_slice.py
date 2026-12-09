@@ -51,10 +51,30 @@ class TestCodeGenerationVerticalSlice(unittest.TestCase):
                 manifest = json.load(f)
                 self.assertEqual(manifest["header"]["name"], "TestProject Behavior Pack")
                 self.assertEqual(manifest["modules"][0]["type"], "data")
-                
+                self.assertEqual(manifest["modules"][1]["type"], "script")
+                self.assertEqual(
+                    manifest["modules"][1]["entry"], "scripts/main.js")
+                self.assertEqual(
+                    manifest["dependencies"][0]["module_name"], "@minecraft/server")
+
+            script = (pack_path / "scripts" / "main.js").read_text(
+                encoding="utf-8")
+            self.assertIn("world.afterEvents.playerSpawn.subscribe", script)
+            self.assertIn("event.initialSpawn", script)
+            self.assertIn("event.player.sendMessage", script)
+            self.assertIn("Hello, Welcome to this world!", script)
         finally:
             if output_dir.exists():
                 shutil.rmtree(output_dir)
+
+    def test_unsupported_node_fails_actionably(self):
+        unsupported = self.project.graph.add_node(
+            self.registry, "action.apply_effect")
+        result = BehaviorPackGenerator(
+            self.project, self.registry).build(Path("test_output"))
+        self.assertFalse(result.success)
+        self.assertTrue(any(
+            "action.apply_effect" in error for error in result.errors))
 
 if __name__ == "__main__":
     unittest.main()

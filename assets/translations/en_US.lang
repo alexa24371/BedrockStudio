@@ -11,6 +11,7 @@ language.zh_TW=繁體中文
 menu.save=Save Project
 menu.open=Open Project
 menu.export=Export Intermediate JSON
+menu.build=Build Behavior Pack
 menu.exit=Exit
 menu.undo=Undo
 menu.redo=Redo
@@ -56,6 +57,9 @@ dialog.load_error=Load Error
 compile.failed=Compilation Failed
 compile.export_title=Export Intermediate Representation
 compile.exported=Intermediate representation exported.
+compile.build_title=Choose Behavior Pack Output Folder
+compile.build_failed=Behavior Pack Build Failed
+compile.build_success=Behavior Pack built successfully
 # Categories
 category.events=Events
 category.flow=Flow Control

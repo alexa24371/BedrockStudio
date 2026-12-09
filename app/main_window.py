@@ -14,6 +14,7 @@ from core.elements import Element
 from core.localization import Translator
 from core.project import Project, ProjectManager
 from core.registry import NodeRegistry
+from generators.behaviour_pack import BehaviorPackGenerator, GenerationError
 from nodes.builtin.basic import register_basic_nodes
 from nodes.components import ComponentRegistry, create_default_component_registry
 from ui.editor.canvas import NodeEditorScene, NodeEditorView
@@ -359,6 +360,27 @@ class MainWindow(QMainWindow):
         Path(path).write_text(json.dumps(result.output, indent=4), encoding="utf-8")
         self.status_message(self.tr("compile.exported"))
 
+    def build_behavior_pack(self) -> None:
+        output_directory = QFileDialog.getExistingDirectory(
+            self, self.tr("compile.build_title"),
+            str(Path.home()))
+        if not output_directory:
+            return
+        generator = BehaviorPackGenerator(self.project, self.registry)
+        try:
+            pack_path = generator.generate(output_directory)
+        except GenerationError as error:
+            messages = "\n".join(error.errors)
+            QMessageBox.warning(
+                self, self.tr("compile.build_failed"), messages)
+            return
+        except Exception as error:
+            QMessageBox.critical(
+                self, self.tr("compile.build_failed"), str(error))
+            return
+        self.status_message(
+            f"{self.tr('compile.build_success')}: {pack_path}")
+
     def create_menus(self) -> None:
         self.file_menu = self.menuBar().addMenu("")
         self.edit_menu = self.menuBar().addMenu("")
@@ -371,6 +393,7 @@ class MainWindow(QMainWindow):
                 ("menu.save", self.save_project),
                 ("menu.open", self.load_project),
                 ("menu.export", self.export_intermediate),
+                ("menu.build", self.build_behavior_pack),
                 ("menu.exit", self.close)):
             action = QAction(self)
             action.triggered.connect(callback)
@@ -379,6 +402,7 @@ class MainWindow(QMainWindow):
         self.file_menu.addAction(self.file_actions["menu.open"])
         self.file_menu.addSeparator()
         self.file_menu.addAction(self.file_actions["menu.export"])
+        self.file_menu.addAction(self.file_actions["menu.build"])
         self.file_menu.addSeparator()
         self.file_menu.addAction(self.file_actions["menu.exit"])
 

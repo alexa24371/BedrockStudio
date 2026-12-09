@@ -58,10 +58,10 @@ The sequence below is intended to move from a reliable graph model to validated,
 
 ### P0 — Define and implement a code-generation vertical slice
 
-- [ ] Specify the first supported Bedrock target/runtime version and the generated pack structure.
-- [ ] Define a node-lowering contract from validated graph IR to generated source, including explicit diagnostics for unsupported nodes and invalid execution paths.
-- [ ] Generate a minimal script pack for a small supported subset: player-spawn listener, `initial_spawn` condition, and player message.
-- [ ] Add golden tests for generated files and verify that unsupported graph nodes fail with actionable errors rather than silently producing incomplete output.
+- [x] Specify the first supported Bedrock target/runtime version and the generated pack structure.
+- [x] Define a node-lowering contract from validated graph IR to generated source, including explicit diagnostics for unsupported nodes and invalid execution paths.
+- [x] Generate a minimal script pack for a small supported subset: player-spawn listener, `initial_spawn` condition, and player message.
+- [x] Add golden tests for generated files and verify that unsupported graph nodes fail with actionable errors rather than silently producing incomplete output.
 
 **Done when:** a saved starter project generates deterministic pack files, and an automated test verifies the emitted listener, condition, message, and manifest/dependency metadata.
 
