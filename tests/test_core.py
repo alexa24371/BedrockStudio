@@ -455,6 +455,29 @@ class BedrockStudioCoreTests(unittest.TestCase):
             "function.error.duplicate_name",
             GraphCompiler(self.registry).compile(self.project).errors)
 
+    def test_compiler_reports_recursive_functions(self):
+        first_path = self.project.add_script_file("scripts/first")
+        first_graph = self.project.graph_for_script(first_path)
+        first_entry = first_graph.add_node(self.registry, "function.entry")
+        first_entry.properties["name"] = "first"
+        first_call = first_graph.add_node(self.registry, "function.call")
+        first_call.properties["function_name"] = "second"
+        first_graph.connect(
+            self.registry, first_entry.id, "then", first_call.id, "execute")
+
+        second_path = self.project.add_script_file("scripts/second")
+        second_graph = self.project.graph_for_script(second_path)
+        second_entry = second_graph.add_node(self.registry, "function.entry")
+        second_entry.properties["name"] = "second"
+        second_call = second_graph.add_node(self.registry, "function.call")
+        second_call.properties["function_name"] = "first"
+        second_graph.connect(
+            self.registry, second_entry.id, "then", second_call.id, "execute")
+
+        result = GraphCompiler(self.registry).compile(self.project)
+        self.assertFalse(result.success)
+        self.assertIn("function.error.recursive_call", result.errors)
+
     def test_project_file_paths_reject_traversal_and_file_directory_conflicts(self):
         self.project.add_file("scripts.js", "")
         for path in ("../outside.js", "C:/outside.js", "scripts.js/child.js"):

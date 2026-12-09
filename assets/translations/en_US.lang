@@ -266,6 +266,7 @@ port.event.item_release_use.source=Player
 port.event.item_release_use.item_stack=Item Stack (Optional)
 port.event.item_release_use.use_duration=Use Duration
 port.function.entry.then=Then
+port.function.entry.player=Player
 port.function.call.execute=Execute
 port.function.call.then=Then
 port.function.return.execute=Execute

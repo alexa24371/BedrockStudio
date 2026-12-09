@@ -378,8 +378,10 @@ class MainWindow(QMainWindow):
             QMessageBox.critical(
                 self, self.tr("compile.build_failed"), str(error))
             return
+        mcaddon = generator.last_result.mcaddon_path if generator.last_result else None
+        location = mcaddon if mcaddon is not None else pack_path
         self.status_message(
-            f"{self.tr('compile.build_success')}: {pack_path}")
+            f"{self.tr('compile.build_success')}: {location}")
 
     def create_menus(self) -> None:
         self.file_menu = self.menuBar().addMenu("")

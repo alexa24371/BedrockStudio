@@ -2,6 +2,7 @@ import unittest
 from pathlib import Path
 import json
 import shutil
+import zipfile
 from core.project import Project
 from core.compiler import GraphCompiler
 from core.registry import NodeRegistry
@@ -63,6 +64,14 @@ class TestCodeGenerationVerticalSlice(unittest.TestCase):
             self.assertIn("event.initialSpawn", script)
             self.assertIn("event.player.sendMessage", script)
             self.assertIn("Hello, Welcome to this world!", script)
+            mcaddon = pack_path.parent / f"{pack_path.name}.mcaddon"
+            self.assertTrue(mcaddon.exists())
+            with zipfile.ZipFile(mcaddon, "r") as archive:
+                names = set(archive.namelist())
+                self.assertIn(
+                    f"{pack_path.name}/manifest.json", names)
+                self.assertIn(
+                    f"{pack_path.name}/scripts/main.js", names)
         finally:
             if output_dir.exists():
                 shutil.rmtree(output_dir)
@@ -75,6 +84,38 @@ class TestCodeGenerationVerticalSlice(unittest.TestCase):
         self.assertFalse(result.success)
         self.assertTrue(any(
             "action.apply_effect" in error for error in result.errors))
+
+    def test_cross_file_function_is_lowered_and_called(self):
+        helper_path = self.project.add_script_file("scripts/helpers")
+        helper_graph = self.project.graph_for_script(helper_path)
+        entry = helper_graph.add_node(self.registry, "function.entry")
+        entry.properties["name"] = "send_welcome"
+        text = helper_graph.add_node(self.registry, "data.string")
+        text.properties["value"] = "Welcome from helper!"
+        message = helper_graph.add_node(self.registry, "action.send_message")
+        helper_graph.connect(
+            self.registry, entry.id, "then", message.id, "execute")
+        helper_graph.connect(
+            self.registry, entry.id, "player", message.id, "player")
+        helper_graph.connect(
+            self.registry, text.id, "value", message.id, "message")
+
+        call = self.project.graph.add_node(self.registry, "function.call")
+        call.properties["function_name"] = "send_welcome"
+        event = next(
+            node for node in self.project.graph.nodes.values()
+            if node.type_id == "event.player_spawn")
+        self.project.graph.connect(
+            self.registry, event.id, "then", call.id, "execute")
+
+        result = BehaviorPackGenerator(
+            self.project, self.registry).build(Path("test_output"))
+        self.assertTrue(result.success, result.errors)
+        script = (result.pack_path / "scripts" / "main.js").read_text(
+            encoding="utf-8")
+        self.assertIn("function send_welcome(player)", script)
+        self.assertIn("player.sendMessage(\"Welcome from helper!\")", script)
+        self.assertIn("send_welcome(event.player)", script)
 
 if __name__ == "__main__":
     unittest.main()

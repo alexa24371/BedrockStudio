@@ -60,6 +60,15 @@ class GraphCompiler:
                     errors.append("function.error.duplicate_name")
                 else:
                     definitions[name] = (path, node.id)
+        for path, graph in graphs.items():
+            has_entry = any(
+                node.type_id == "function.entry"
+                for node in graph.nodes.values()
+            )
+            if not has_entry:
+                for node in graph.nodes.values():
+                    if node.type_id == "function.return":
+                        errors.append("function.error.return_outside_entry")
         for graph in graphs.values():
             for node in graph.nodes.values():
                 if node.type_id != "function.call":
@@ -70,6 +79,52 @@ class GraphCompiler:
                     errors.append("function.error.invalid_name")
                 elif name not in definitions:
                     errors.append("function.error.missing_definition")
+        graph_calls: dict[str, set[str]] = {}
+        for name, (path, node_id) in definitions.items():
+            graph = graphs.get(path)
+            entry = graph.nodes.get(node_id) if graph is not None else None
+            called: set[str] = set()
+            if graph is not None and entry is not None:
+                pending = [
+                    connection.target_node
+                    for connection in graph.connections
+                    if connection.source_node == entry.id
+                    and connection.source_port == "then"
+                ]
+                visited: set[str] = set()
+                while pending:
+                    call_id = pending.pop()
+                    if call_id in visited or call_id not in graph.nodes:
+                        continue
+                    visited.add(call_id)
+                    call = graph.nodes[call_id]
+                    if call.type_id == "function.call":
+                        target_name = str(
+                            call.properties.get("function_name", "")).strip()
+                        if target_name:
+                            called.add(target_name)
+                    pending.extend(
+                        connection.target_node
+                        for connection in graph.connections
+                        if connection.source_node == call_id
+                        and connection.source_port == "then"
+                    )
+            graph_calls[name] = called
+
+        cyclic: set[str] = set()
+
+        def visit(name: str, stack: list[str]) -> None:
+            if name in stack:
+                cyclic.update(stack[stack.index(name):])
+                return
+            for called_name in graph_calls.get(name, set()):
+                visit(called_name, stack + [name])
+
+        for name in definitions:
+            visit(name, [])
+        if cyclic:
+            for name in sorted(cyclic):
+                errors.append("function.error.recursive_call")
         return definitions, errors
 
     def _compile_graph(self, graph: Graph,

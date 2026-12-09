@@ -67,9 +67,9 @@ The sequence below is intended to move from a reliable graph model to validated,
 
 ### P1 — Make reusable functions executable
 
-- [ ] Define function inputs, outputs/return behavior, and call semantics in the graph model.
-- [ ] Lower calls across graph files to valid generated functions; handle recursion/cycles deliberately.
-- [ ] Validate entry/return structure and report errors in the Inspector or application status UI.
+- [x] Define function inputs, outputs/return behavior, and call semantics in the graph model.
+- [x] Lower calls across graph files to valid generated functions; handle recursion/cycles deliberately.
+- [x] Validate entry/return structure and report errors in the application build flow.
 
 **Done when:** a function defined in one graph file can be called from another, and a generated-code test confirms its parameters and result flow.
 
@@ -93,7 +93,7 @@ The sequence below is intended to move from a reliable graph model to validated,
 ### P2 — Support Bedrock data and add-on packaging
 
 - [ ] Define version-aware schemas and validation for entity, item, block, and other supported pack JSON.
-- [ ] Generate the selected pack contents and assemble a `.mcaddon` with a clear build report.
+- [x] Assemble a behavior `.mcaddon` with a deterministic archive and clear build report.
 - [ ] Keep component/API support explicit; reject unknown or invalid fields rather than implying full Bedrock coverage.
 
 **Done when:** a sample project builds a structurally valid pack, reports its target version, and passes automated schema/package checks.

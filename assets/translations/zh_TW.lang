@@ -465,6 +465,7 @@ port.flow.if.then=是
 port.function.call.execute=執行
 port.function.call.then=接續
 port.function.entry.then=接續
+port.function.entry.player=玩家
 port.function.return.execute=執行
 element.entity=實體
 element.item=物品
